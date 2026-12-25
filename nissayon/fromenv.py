@@ -31,6 +31,21 @@ def bac_from_env() -> dict | None:
     return {"protected_paths": protected} if protected else None
 
 
+def sqli_from_env() -> dict | None:
+    """Injectable endpoint for the error-based and time-based SQLi techniques
+    (the login-bypass technique uses login_from_env instead). None unless
+    NISSAYON_SQLI_PATH is set."""
+    path = os.getenv("NISSAYON_SQLI_PATH")
+    if not path:
+        return None
+    return {
+        "path": path,
+        "param": os.getenv("NISSAYON_SQLI_PARAM", "q"),
+        "method": os.getenv("NISSAYON_SQLI_METHOD", "GET"),
+        "sleep_seconds": int(os.getenv("NISSAYON_SQLI_SLEEP", "5")),
+    }
+
+
 def ssrf_from_env() -> dict | None:
     """SSRF config: the endpoint that fetches a user-supplied URL and its field.
     None unless NISSAYON_SSRF_PATH is set. NISSAYON_SSRF_CANARY (optional) is an

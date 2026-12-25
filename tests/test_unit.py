@@ -65,6 +65,21 @@ class TestSqli:
         assert not sqli.looks_authenticated(_resp(401, body='{"error":"invalid"}'))
         assert not sqli.looks_authenticated(_resp(200, body="nothing useful"))
 
+    def test_error_based(self):
+        err, reason = sqli.looks_like_sql_error("You have an error in your SQL syntax near '''")
+        assert err and "broke the query" in reason
+        err2, _ = sqli.looks_like_sql_error("SQLITE_ERROR: unrecognized token")
+        assert err2
+        assert not sqli.looks_like_sql_error("normal product listing")[0]
+
+    def test_time_based_confirms_and_rejects(self):
+        # injected slept ~5s over a fast control -> confirmed
+        assert sqli.is_time_based(0.10, 5.20, 5.0)[0]
+        # jitter on a fast control, no real sleep -> not confirmed
+        assert not sqli.is_time_based(0.10, 0.40, 5.0)[0]
+        # a slow app (control already ~5s) must not look injected without a delta
+        assert not sqli.is_time_based(5.0, 5.3, 5.0)[0]
+
 
 class TestIdor:
     def test_find_str_nested(self):

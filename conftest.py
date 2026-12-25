@@ -9,7 +9,13 @@ import os
 import pytest
 
 from nissayon.client import Target
-from nissayon.fromenv import bac_from_env, idor_from_env, login_from_env, ssrf_from_env
+from nissayon.fromenv import (
+    bac_from_env,
+    idor_from_env,
+    login_from_env,
+    sqli_from_env,
+    ssrf_from_env,
+)
 
 
 def pytest_collection_modifyitems(config, items):
@@ -31,4 +37,5 @@ def target():
     t.idor = idor_from_env()
     t.bac = bac_from_env()
     t.ssrf = ssrf_from_env()
+    t.sqli = sqli_from_env()
     return t

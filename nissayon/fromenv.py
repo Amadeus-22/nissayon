@@ -31,6 +31,24 @@ def bac_from_env() -> dict | None:
     return {"protected_paths": protected} if protected else None
 
 
+def ssrf_from_env() -> dict | None:
+    """SSRF config: the endpoint that fetches a user-supplied URL and its field.
+    None unless NISSAYON_SSRF_PATH is set. NISSAYON_SSRF_CANARY (optional) is an
+    out-of-band URL you control, for catching blind SSRF on your own listener."""
+    path = os.getenv("NISSAYON_SSRF_PATH")
+    if not path:
+        return None
+    cfg = {
+        "path": path,
+        "param": os.getenv("NISSAYON_SSRF_PARAM", "url"),
+        "method": os.getenv("NISSAYON_SSRF_METHOD", "GET"),
+    }
+    canary = os.getenv("NISSAYON_SSRF_CANARY")
+    if canary:
+        cfg["canary"] = canary
+    return cfg
+
+
 def idor_from_env() -> dict | None:
     """IDOR config: real attacker credentials plus a resource carrying an {id}.
     None unless resource, user and password are all present — IDOR cannot be

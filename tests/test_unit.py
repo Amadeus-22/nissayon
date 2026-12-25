@@ -3,7 +3,7 @@ network, so they always run (including in CI). The live attacks are in
 test_live.py and need an authorized target."""
 from nissayon import report
 from nissayon.attack import Finding, all_attacks
-from nissayon.attacks import bac, headers, idor, sqli, tls
+from nissayon.attacks import bac, headers, idor, sqli, ssrf, tls
 from nissayon.client import Response
 from nissayon.defenses import DEFENSES, defense
 
@@ -133,10 +133,33 @@ class TestBac:
         assert bac.AccessControlAttack().run(Bare()) == []
 
 
+class TestSsrf:
+    def test_metadata_marker_reflected_is_ssrf(self):
+        leaked, reason = ssrf.reflects_internal('{"ami-id":"ami-123"}')
+        assert leaked and "fetched" in reason
+
+    def test_etc_passwd_marker(self):
+        leaked, _ = ssrf.reflects_internal("root:x:0:0:root:/root:/bin/bash")
+        assert leaked
+
+    def test_no_marker_is_not_confirmed(self):
+        leaked, reason = ssrf.reflects_internal("just a normal page")
+        assert not leaked and "blind" in reason  # reminds that blind SSRF won't reflect
+
+    def test_custom_markers(self):
+        leaked, _ = ssrf.reflects_internal("SECRET_TOKEN=abc", markers=["SECRET_TOKEN"])
+        assert leaked
+
+    def test_run_without_config_is_noop(self):
+        class Bare:
+            ssrf = None
+        assert ssrf.SsrfAttack().run(Bare()) == []
+
+
 class TestRegistry:
     def test_attacks_registered(self):
         names = {a.name for a in all_attacks()}
-        assert {"headers", "tls", "sqli", "idor", "access_control"} <= names
+        assert {"headers", "tls", "sqli", "idor", "access_control", "ssrf"} <= names
 
 
 class TestReport:

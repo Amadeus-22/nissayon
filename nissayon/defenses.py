@@ -36,6 +36,12 @@ DEFENSES: dict[str, str] = {
         "deny by default and check the caller's role/permission before acting. Never rely on the "
         "UI hiding a link — the endpoint must reject the request itself (401/403)."
     ),
+    "ssrf": (
+        "Don't let user input choose what the server fetches. Allowlist the exact hosts/schemes "
+        "permitted, resolve and reject private/link-local ranges (127.0.0.0/8, 169.254.0.0/16, "
+        "10/8, 172.16/12, 192.168/16, ::1), disable redirects and non-HTTP schemes (file://, "
+        "gopher://), and never expose cloud metadata (require IMDSv2)."
+    ),
 }
 
 

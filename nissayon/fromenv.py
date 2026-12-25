@@ -1,0 +1,43 @@
+"""Build the optional attack configs from environment variables, in one place.
+
+The CLI (`python -m nissayon`) and the pytest fixture both need the same login
+and IDOR settings; keeping the parsing here means there is a single source of
+truth (DRY) and the two entry points can never drift apart.
+"""
+from __future__ import annotations
+
+import os
+
+
+def login_from_env() -> dict | None:
+    """Login config for the sqli attack (path + field names). None = not set."""
+    path = os.getenv("NISSAYON_LOGIN_PATH")
+    if not path:
+        return None
+    return {
+        "path": path,
+        "user_field": os.getenv("NISSAYON_LOGIN_USER_FIELD", "email"),
+        "pass_field": os.getenv("NISSAYON_LOGIN_PASS_FIELD", "password"),
+    }
+
+
+def idor_from_env() -> dict | None:
+    """IDOR config: real attacker credentials plus a resource carrying an {id}.
+    None unless resource, user and password are all present — IDOR cannot be
+    tested without a real session to replay against another user's object."""
+    resource = os.getenv("NISSAYON_IDOR_RESOURCE")  # e.g. /api/Basket/{id}
+    user = os.getenv("NISSAYON_IDOR_USER")
+    password = os.getenv("NISSAYON_IDOR_PASS")
+    if not (resource and user and password):
+        return None
+    return {
+        "login_path": os.getenv("NISSAYON_IDOR_LOGIN_PATH", os.getenv("NISSAYON_LOGIN_PATH", "/rest/user/login")),
+        "user_field": os.getenv("NISSAYON_LOGIN_USER_FIELD", "email"),
+        "pass_field": os.getenv("NISSAYON_LOGIN_PASS_FIELD", "password"),
+        "username": user,
+        "password": password,
+        "resource": resource,
+        "own_id": os.getenv("NISSAYON_IDOR_OWN_ID", "1"),
+        "victim_id": os.getenv("NISSAYON_IDOR_VICTIM_ID", "2"),
+        "victim_marker": os.getenv("NISSAYON_IDOR_VICTIM_MARKER", ""),
+    }

@@ -9,6 +9,7 @@ import os
 import pytest
 
 from nissayon.client import Target
+from nissayon.fromenv import idor_from_env, login_from_env
 
 
 def pytest_collection_modifyitems(config, items):
@@ -26,11 +27,6 @@ def target():
     if not base:
         pytest.skip("NISSAYON_TARGET not set")
     t = Target(base)
-    login_path = os.getenv("NISSAYON_LOGIN_PATH")
-    if login_path:
-        t.login = {
-            "path": login_path,
-            "user_field": os.getenv("NISSAYON_LOGIN_USER_FIELD", "email"),
-            "pass_field": os.getenv("NISSAYON_LOGIN_PASS_FIELD", "password"),
-        }
+    t.login = login_from_env()
+    t.idor = idor_from_env()
     return t

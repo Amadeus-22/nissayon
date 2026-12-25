@@ -12,17 +12,7 @@ import sys
 from . import report
 from .client import Target
 from .diagnose import run_all
-
-
-def _login_from_env() -> dict | None:
-    path = os.getenv("NISSAYON_LOGIN_PATH")
-    if not path:
-        return None
-    return {
-        "path": path,
-        "user_field": os.getenv("NISSAYON_LOGIN_USER_FIELD", "email"),
-        "pass_field": os.getenv("NISSAYON_LOGIN_PASS_FIELD", "password"),
-    }
+from .fromenv import idor_from_env, login_from_env
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -38,7 +28,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     target = Target(args.target)
-    target.login = _login_from_env()
+    target.login = login_from_env()
+    target.idor = idor_from_env()
     findings = run_all(target)
 
     render = {"json": report.to_json, "markdown": report.to_markdown}.get(args.format, report.to_text)

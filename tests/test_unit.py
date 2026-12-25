@@ -3,7 +3,7 @@ network, so they always run (including in CI). The live attacks are in
 test_live.py and need an authorized target."""
 from nissayon import report
 from nissayon.attack import Finding, all_attacks
-from nissayon.attacks import headers, sqli, tls
+from nissayon.attacks import headers, idor, sqli, tls
 from nissayon.client import Response
 from nissayon.defenses import DEFENSES, defense
 
@@ -66,10 +66,53 @@ class TestSqli:
         assert not sqli.looks_authenticated(_resp(200, body="nothing useful"))
 
 
+class TestIdor:
+    def test_find_str_nested(self):
+        assert idor._find_str({"authentication": {"token": "abc"}}, "token") == "abc"
+        assert idor._find_str({"a": [{"b": {"token": "z"}}]}, "token") == "z"
+        assert idor._find_str({"nope": 1}, "token") == ""
+
+    def test_authz_enforced_is_safe(self):
+        # The victim's object is denied — authorization held. Not vulnerable.
+        for denied in (401, 403, 404):
+            vuln, conf, _ = idor.is_vulnerable(_resp(200, body="own"), _resp(denied), "victim@x")
+            assert not vuln and not conf
+
+    def test_broken_baseline_is_inconclusive(self):
+        # Our own object isn't reachable: the session/path is wrong, prove nothing.
+        vuln, conf, reason = idor.is_vulnerable(_resp(401), _resp(200, body="data"), "victim@x")
+        assert not vuln and not conf and "inconclusive" in reason
+
+    def test_confirmed_idor_with_marker(self):
+        probe = _resp(200, body='{"email":"victim@x","order":42}')
+        vuln, conf, _ = idor.is_vulnerable(_resp(200, body="own"), probe, "victim@x")
+        assert vuln and conf  # marker present → confirmed, low false positive
+
+    def test_marker_absent_is_not_idor(self):
+        # 200 with a body but the victim marker is missing → likely own/shared data.
+        probe = _resp(200, body='{"email":"me@x"}')
+        vuln, conf, _ = idor.is_vulnerable(_resp(200, body="own"), probe, "victim@x")
+        assert not vuln and not conf
+
+    def test_no_marker_is_unconfirmed(self):
+        # No marker given: suspicious 200, reported vulnerable-but-unconfirmed.
+        vuln, conf, reason = idor.is_vulnerable(_resp(200, body="own"), _resp(200, body="data"), "")
+        assert vuln and not conf and "CONFIRM" in reason
+
+    def test_empty_victim_body_is_safe(self):
+        vuln, conf, _ = idor.is_vulnerable(_resp(200, body="own"), _resp(200, body="   "), "victim@x")
+        assert not vuln and not conf
+
+    def test_run_without_config_is_noop(self):
+        class Bare:
+            idor = None
+        assert idor.IdorAttack().run(Bare()) == []
+
+
 class TestRegistry:
     def test_attacks_registered(self):
         names = {a.name for a in all_attacks()}
-        assert {"headers", "tls", "sqli"} <= names
+        assert {"headers", "tls", "sqli", "idor"} <= names
 
 
 class TestReport:

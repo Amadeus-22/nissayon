@@ -46,6 +46,19 @@ def sqli_from_env() -> dict | None:
     }
 
 
+def xss_from_env() -> dict | None:
+    """Reflected-XSS probe target: endpoint + param that echoes input into HTML.
+    None unless NISSAYON_XSS_PATH is set."""
+    path = os.getenv("NISSAYON_XSS_PATH")
+    if not path:
+        return None
+    return {
+        "path": path,
+        "param": os.getenv("NISSAYON_XSS_PARAM", "q"),
+        "method": os.getenv("NISSAYON_XSS_METHOD", "GET"),
+    }
+
+
 def ssrf_from_env() -> dict | None:
     """SSRF config: the endpoint that fetches a user-supplied URL and its field.
     None unless NISSAYON_SSRF_PATH is set. NISSAYON_SSRF_CANARY (optional) is an

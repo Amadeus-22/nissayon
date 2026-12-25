@@ -15,6 +15,7 @@ from nissayon.fromenv import (
     login_from_env,
     sqli_from_env,
     ssrf_from_env,
+    xss_from_env,
 )
 
 
@@ -38,4 +39,5 @@ def target():
     t.bac = bac_from_env()
     t.ssrf = ssrf_from_env()
     t.sqli = sqli_from_env()
+    t.xss = xss_from_env()
     return t

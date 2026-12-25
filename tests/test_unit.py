@@ -3,7 +3,7 @@ network, so they always run (including in CI). The live attacks are in
 test_live.py and need an authorized target."""
 from nissayon import report
 from nissayon.attack import Finding, all_attacks
-from nissayon.attacks import bac, headers, idor, sqli, ssrf, tls
+from nissayon.attacks import bac, headers, idor, sqli, ssrf, tls, xss
 from nissayon.client import Response
 from nissayon.defenses import DEFENSES, defense
 
@@ -171,10 +171,32 @@ class TestSsrf:
         assert ssrf.SsrfAttack().run(Bare()) == []
 
 
+class TestXss:
+    def test_verbatim_reflection_is_xss(self):
+        payload = '"><svg/onload=alert(1)>nxssABCD'
+        vuln, reason = xss.is_reflected_xss(f"<p>you searched {payload}</p>", payload, "nxssABCD")
+        assert vuln and "execute" in reason
+
+    def test_encoded_reflection_is_safe(self):
+        payload = '"><svg/onload=alert(1)>nxssABCD'
+        encoded = "&quot;&gt;&lt;svg/onload=alert(1)&gt;nxssABCD"
+        vuln, reason = xss.is_reflected_xss(encoded, payload, "nxssABCD")
+        assert not vuln and "encoded" in reason
+
+    def test_not_reflected(self):
+        vuln, reason = xss.is_reflected_xss("no echo here", '"><svg>nxssABCD', "nxssABCD")
+        assert not vuln and "not reflected" in reason
+
+    def test_run_without_config_is_noop(self):
+        class Bare:
+            xss = None
+        assert xss.XssAttack().run(Bare()) == []
+
+
 class TestRegistry:
     def test_attacks_registered(self):
         names = {a.name for a in all_attacks()}
-        assert {"headers", "tls", "sqli", "idor", "access_control", "ssrf"} <= names
+        assert {"headers", "tls", "sqli", "idor", "access_control", "ssrf", "xss"} <= names
 
 
 class TestReport:

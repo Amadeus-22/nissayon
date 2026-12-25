@@ -46,6 +46,18 @@ def sqli_from_env() -> dict | None:
     }
 
 
+def open_redirect_from_env() -> dict | None:
+    """Open-redirect target: endpoint + the redirect/next/return param. None
+    unless NISSAYON_REDIRECT_PATH is set."""
+    path = os.getenv("NISSAYON_REDIRECT_PATH")
+    if not path:
+        return None
+    return {
+        "path": path,
+        "param": os.getenv("NISSAYON_REDIRECT_PARAM", "redirect"),
+    }
+
+
 def xss_from_env() -> dict | None:
     """Reflected-XSS probe target: endpoint + param that echoes input into HTML.
     None unless NISSAYON_XSS_PATH is set."""

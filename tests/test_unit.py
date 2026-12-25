@@ -3,7 +3,7 @@ network, so they always run (including in CI). The live attacks are in
 test_live.py and need an authorized target."""
 from nissayon import report
 from nissayon.attack import Finding, all_attacks
-from nissayon.attacks import bac, headers, idor, sqli, ssrf, tls, xss
+from nissayon.attacks import bac, headers, idor, open_redirect, sqli, ssrf, tls, xss
 from nissayon.client import Response
 from nissayon.defenses import DEFENSES, defense
 
@@ -193,10 +193,37 @@ class TestXss:
         assert xss.XssAttack().run(Bare()) == []
 
 
+class TestOpenRedirect:
+    H = open_redirect.EVIL_HOST
+
+    def test_absolute_offsite_is_vulnerable(self):
+        vuln, reason = open_redirect.redirects_offsite(302, f"https://{self.H}/")
+        assert vuln and "open redirect" in reason
+
+    def test_protocol_relative_bypass(self):
+        # //host passes a naive "must start with /" check but still goes off-site
+        vuln, _ = open_redirect.redirects_offsite(302, f"//{self.H}/")
+        assert vuln
+
+    def test_onsite_relative_is_safe(self):
+        vuln, _ = open_redirect.redirects_offsite(302, "/dashboard")
+        assert not vuln
+
+    def test_no_redirect_is_safe(self):
+        vuln, _ = open_redirect.redirects_offsite(200, "")
+        assert not vuln
+
+    def test_run_without_config_is_noop(self):
+        class Bare:
+            open_redirect = None
+        assert open_redirect.OpenRedirectAttack().run(Bare()) == []
+
+
 class TestRegistry:
     def test_attacks_registered(self):
         names = {a.name for a in all_attacks()}
-        assert {"headers", "tls", "sqli", "idor", "access_control", "ssrf", "xss"} <= names
+        assert {"headers", "tls", "sqli", "idor", "access_control",
+                "ssrf", "xss", "open_redirect"} <= names
 
 
 class TestReport:

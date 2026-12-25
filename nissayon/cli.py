@@ -16,6 +16,7 @@ from .fromenv import (
     bac_from_env,
     idor_from_env,
     login_from_env,
+    open_redirect_from_env,
     sqli_from_env,
     ssrf_from_env,
     xss_from_env,
@@ -41,6 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     target.ssrf = ssrf_from_env()
     target.sqli = sqli_from_env()
     target.xss = xss_from_env()
+    target.open_redirect = open_redirect_from_env()
     findings = run_all(target)
 
     render = {"json": report.to_json, "markdown": report.to_markdown}.get(args.format, report.to_text)

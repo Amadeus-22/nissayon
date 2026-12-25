@@ -42,6 +42,11 @@ DEFENSES: dict[str, str] = {
         "10/8, 172.16/12, 192.168/16, ::1), disable redirects and non-HTTP schemes (file://, "
         "gopher://), and never expose cloud metadata (require IMDSv2)."
     ),
+    "open_redirect": (
+        "Never redirect to a raw user-supplied URL. Allowlist internal paths or known hosts, "
+        "reject absolute and protocol-relative (//host) targets, and map redirect intents to "
+        "server-side keys instead of full URLs."
+    ),
 }
 
 

@@ -13,6 +13,7 @@ from nissayon.fromenv import (
     bac_from_env,
     idor_from_env,
     login_from_env,
+    open_redirect_from_env,
     sqli_from_env,
     ssrf_from_env,
     xss_from_env,
@@ -40,4 +41,5 @@ def target():
     t.ssrf = ssrf_from_env()
     t.sqli = sqli_from_env()
     t.xss = xss_from_env()
+    t.open_redirect = open_redirect_from_env()
     return t

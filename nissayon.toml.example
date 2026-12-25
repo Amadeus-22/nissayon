@@ -1,0 +1,12 @@
+# nissayon runs via pytest or the CLI, configured by environment variables.
+# Point it ONLY at a target you own or are authorized to test.
+#
+# A local OWASP Juice Shop lab:
+#   export NISSAYON_TARGET=http://localhost:3000
+#   export NISSAYON_LOGIN_PATH=/rest/user/login
+#   export NISSAYON_LOGIN_USER_FIELD=email
+#   export NISSAYON_LOGIN_PASS_FIELD=password
+#
+# Then:
+#   pytest -v                                  # each attack is a test
+#   python -m nissayon -f markdown             # the attack -> defense diagnostic

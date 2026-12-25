@@ -12,7 +12,7 @@ import sys
 from . import report
 from .client import Target
 from .diagnose import run_all
-from .fromenv import idor_from_env, login_from_env
+from .fromenv import bac_from_env, idor_from_env, login_from_env
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -30,6 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     target = Target(args.target)
     target.login = login_from_env()
     target.idor = idor_from_env()
+    target.bac = bac_from_env()
     findings = run_all(target)
 
     render = {"json": report.to_json, "markdown": report.to_markdown}.get(args.format, report.to_text)

@@ -3,7 +3,7 @@ network, so they always run (including in CI). The live attacks are in
 test_live.py and need an authorized target."""
 from nissayon import report
 from nissayon.attack import Finding, all_attacks
-from nissayon.attacks import headers, idor, sqli, tls
+from nissayon.attacks import bac, headers, idor, sqli, tls
 from nissayon.client import Response
 from nissayon.defenses import DEFENSES, defense
 
@@ -109,10 +109,34 @@ class TestIdor:
         assert idor.IdorAttack().run(Bare()) == []
 
 
+class TestBac:
+    def test_200_unauth_is_exposed(self):
+        exposed, reason = bac.is_exposed(_resp(200, body="admin panel"))
+        assert exposed and "not protected" in reason
+
+    def test_denied_is_safe(self):
+        for code in (401, 403):
+            exposed, _ = bac.is_exposed(_resp(code))
+            assert not exposed
+
+    def test_redirect_to_login_is_safe(self):
+        exposed, reason = bac.is_exposed(_resp(302, headers={"location": "/login"}))
+        assert not exposed and "login" in reason
+
+    def test_404_is_safe(self):
+        exposed, _ = bac.is_exposed(_resp(404))
+        assert not exposed
+
+    def test_run_without_config_is_noop(self):
+        class Bare:
+            bac = None
+        assert bac.AccessControlAttack().run(Bare()) == []
+
+
 class TestRegistry:
     def test_attacks_registered(self):
         names = {a.name for a in all_attacks()}
-        assert {"headers", "tls", "sqli", "idor"} <= names
+        assert {"headers", "tls", "sqli", "idor", "access_control"} <= names
 
 
 class TestReport:

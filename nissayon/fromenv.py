@@ -21,6 +21,16 @@ def login_from_env() -> dict | None:
     }
 
 
+def bac_from_env() -> dict | None:
+    """Broken-access-control config: a comma-separated list of paths that are
+    supposed to require authentication. None unless NISSAYON_BAC_PATHS is set."""
+    paths = os.getenv("NISSAYON_BAC_PATHS")
+    if not paths:
+        return None
+    protected = [p.strip() for p in paths.split(",") if p.strip()]
+    return {"protected_paths": protected} if protected else None
+
+
 def idor_from_env() -> dict | None:
     """IDOR config: real attacker credentials plus a resource carrying an {id}.
     None unless resource, user and password are all present — IDOR cannot be

@@ -9,7 +9,7 @@ import os
 import pytest
 
 from nissayon.client import Target
-from nissayon.fromenv import idor_from_env, login_from_env
+from nissayon.fromenv import bac_from_env, idor_from_env, login_from_env
 
 
 def pytest_collection_modifyitems(config, items):
@@ -29,4 +29,5 @@ def target():
     t = Target(base)
     t.login = login_from_env()
     t.idor = idor_from_env()
+    t.bac = bac_from_env()
     return t

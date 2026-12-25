@@ -31,6 +31,11 @@ DEFENSES: dict[str, str] = {
         "Enforce object-level authorization on every request: check that the authenticated user "
         "owns or may access the referenced id. Do not rely on unguessable ids."
     ),
+    "access_control": (
+        "Enforce function/endpoint-level authorization server-side on every protected route: "
+        "deny by default and check the caller's role/permission before acting. Never rely on the "
+        "UI hiding a link — the endpoint must reject the request itself (401/403)."
+    ),
 }
 
 
